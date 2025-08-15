@@ -1,0 +1,178 @@
+#include <iostream>    
+#include <iomanip>      
+#include <vector>      
+#include <string>       
+using namespace std;   
+class Account {
+private:
+    string accountNumber;    
+    string pin;              
+    double balance;          
+    double interestRate;    
+    string accountType;      
+public:
+    Account(string accNumber, string pin, double initialDeposit, double interestRate, string accountType)
+        : accountNumber(accNumber), pin(pin), balance(initialDeposit), interestRate(interestRate), accountType(accountType) {}
+    string getAccountNumber() const {
+        return accountNumber;
+    }
+    string getPin() const {
+        return pin;
+    }
+    double getBalance() const {
+        return balance;
+    }
+    double getInterestRate() const {
+        return interestRate;
+    }
+    string getAccountType() const {
+        return accountType;
+    }
+    void deposit(double amount) {
+        balance += amount;
+    }
+    bool withdraw(double amount) {
+        if (amount <= balance) {
+            balance -= amount;
+            return true;
+        } else {
+            cout << "Insufficient funds!" << endl;
+            return false;
+        }
+    }
+    bool transfer(Account& destinationAccount, double amount) {
+        if (withdraw(amount)) {
+            destinationAccount.deposit(amount);
+            return true;
+        } else {
+            return false;
+        }
+    }
+};
+class ATM {
+private:
+    vector<Account> accounts;   
+    Account* currentAccount;    
+public:
+    void addAccount(const Account& account) {
+        accounts.push_back(account);
+    }
+    bool authenticate(string accountNumber, string pin) {
+        for (auto& account : accounts) {
+            if (account.getAccountNumber() == accountNumber && account.getPin() == pin) {
+                currentAccount = &account;
+                return true;
+            }
+        }
+        return false;
+    }
+    void displayMenu() {
+        cout << "\n=========================================\n";
+        cout << "              ATM TRANSACTION MENU              \n";
+        cout << "=========================================\n";
+        cout << "1. Check Balance\n";
+        cout << "2. Deposit\n";
+        cout << "3. Withdraw\n";
+        cout << "4. Transfer Money\n";
+        cout << "5. Exit\n";
+        cout << "\n";
+    }
+    void executeTransaction() {
+        int choice;
+        double amount;
+        string destinationAccountNumber;
+        Account* destinationAccount = nullptr;
+        do {
+            displayMenu();
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            switch (choice) {
+                case 1:
+                    cout << "Balance: $" << fixed << setprecision(2) << currentAccount->getBalance() << endl;
+                    break;
+
+                case 2:
+                    cout << "Enter deposit amount: $";
+                    cin >> amount;
+                    currentAccount->deposit(amount);
+                    cout << "Deposit successful. New balance: $" << fixed << setprecision(2) << currentAccount->getBalance() << endl;
+                    break;
+
+                case 3:
+                    cout << "Enter withdrawal amount: $";
+                    cin >> amount;
+                    if (currentAccount->withdraw(amount)) {
+                        cout << "Withdrawal successful. New balance: $" << fixed << setprecision(2) << currentAccount->getBalance() << endl;
+                    }
+                    break;
+
+                case 4:
+                    cout << "Enter destination account number: ";
+                    cin >> destinationAccountNumber;
+
+                    destinationAccount = nullptr;
+                    for (auto& acc : accounts) {
+                        if (acc.getAccountNumber() == destinationAccountNumber) {
+                            destinationAccount = &acc;
+                            break;
+                        }
+                    }
+
+                    if (destinationAccount != nullptr) {
+                        cout << "Enter transfer amount: $";
+                        cin >> amount;
+                        if (currentAccount->transfer(*destinationAccount, amount)) {
+                            cout << "Transfer successful.\n";
+                            cout << "New balance in your account (" << currentAccount->getAccountNumber() << "): $" << fixed << setprecision(2) << currentAccount->getBalance() << endl;
+                            cout << "New balance in destination account (" << destinationAccount->getAccountNumber() << "): $" << fixed << setprecision(2) << destinationAccount->getBalance() << endl;
+                        } else {
+                            cout << "Transfer failed. Insufficient funds." << endl;
+                        }
+                    } else {
+                        cout << "Destination account not found." << endl;
+                    }
+                    break;
+
+                case 5:
+                    cout << "Exiting...\n";
+                    break;
+
+                default:
+                    cout << "Invalid choice. Please try again.\n";
+            }
+        } while (choice != 5);
+    }
+};
+int main() {
+    ATM atm;    
+    atm.addAccount(Account("123456", "1234", 1000.0, 0.05, "Savings"));
+    atm.addAccount(Account("789012", "5678", 500.0, 0.03, "Checking"));
+    string accountNumber, pin;
+    char continueChoice;
+    do {
+        cout << "\n==============================\n";
+        cout << "          ATM SYSTEM          \n";
+        cout << "==============================\n";
+        cout << "Enter account number: ";
+        cin >> accountNumber;
+        cout << "Enter PIN: ";
+        cin >> pin;
+        if (atm.authenticate(accountNumber, pin)) {
+            cout << "Authentication successful!\n";
+            atm.executeTransaction();
+        } else {
+            cout << "Authentication failed. Invalid account number or PIN.\n";
+        }
+        do {
+            cout << "Do you want to continue? (Y/N): ";
+            cin >> continueChoice;
+            if (continueChoice != 'Y' && continueChoice != 'y' && continueChoice != 'N' && continueChoice != 'n') {
+                cout << "Invalid choice. Please enter 'Y' or 'N'.\n";
+            }
+        } while (continueChoice != 'Y' && continueChoice != 'y' && continueChoice != 'N' && continueChoice != 'n');
+
+    } while (continueChoice == 'Y' || continueChoice == 'y');
+    cout << "\nThank you for using the ATM system. Goodbye!\n";
+    return 0;
+}
